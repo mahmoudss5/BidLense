@@ -31,6 +31,8 @@ class UserRepository:
     def delete_user(self, user: User) -> None:
         self.db.delete(user)
         self.db.commit()
+    def get_user_by_username(self, username: str) -> User | None:
+        return self.db.query(User).filter(User.username == username).first()
 
     def get_All_users(self, skip: int = 0, limit: int = 100, search: str | None = None, role: UserRole | None = None, is_active: bool | None = None) -> list[User]:
         query = self.db.query(User)

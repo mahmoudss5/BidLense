@@ -20,6 +20,13 @@ class UserService:
         self.db = db
         self.user_repository = user_repository
 
+    def get_user_id_by_username(self, username: str) -> int | None:
+         user= self.user_repository.get_user_by_username(username)
+         if user:
+             return user.id
+         return None
+
+
     def get_user_by_id(self, user_id: int) -> User | None:
 
         return self.user_repository.get_user_by_id(user_id)
