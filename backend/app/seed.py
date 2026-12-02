@@ -3,7 +3,10 @@ import logging
 from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
+from app.models.Constants.actionTypes import ActionType
 from app.models.user import User, UserRole
+from app.repositories.audit_logRepository import AuditLogRepository
+from app.services.AuditLogservice import AuditLogService
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +37,9 @@ def create_default_admin() -> None:
             role=UserRole.ADMIN.value,
             is_active=True,
         )
-        db.add(admin)
-        db.commit()
+        # Startup is a system action; there is no authenticated actor yet.
+        with AuditLogService(AuditLogRepository(db)).track(None, ActionType.Add_user):
+            db.add(admin)
         logger.info("Default admin account created: %s", email)
     finally:
         db.close()

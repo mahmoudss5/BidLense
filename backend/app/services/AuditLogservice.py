@@ -1,37 +1,53 @@
+import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 
+from app.models.auditLog import AuditLog
+from app.models.Constants.actionResault import ActionResult
+from app.models.Constants.actionTypes import ActionType
+from app.repositories.audit_logRepository import AuditLogRepository
 
+logger = logging.getLogger(__name__)
 
-from app.services.user_service import UserService
-from backend.app.models.Constants import actionResault
-from backend.app.models.auditLog import AuditLog
-from backend.app.repositories.audit_logRepository import AuditLogRepository
-from ast import List
-from backend.app.dependencies import AuditLogRepository_dependencies
 
 class AuditLogService:
-    def __init__(self,audit_log_repository:AuditLogRepository,user_service:UserService):
+    def __init__(self, audit_log_repository: AuditLogRepository):
         self.audit_log_repository = audit_log_repository
-    
-    def create(self,user_id:int,action:str) -> int:
-        return self.audit_log_repository.create(user_id,action)
 
-    def get_all(self)->List[AuditLog]:
-        return self.audit_log_repository.get_all()    
-    
-    def get_all_by_userId(self,user_id:int) -> List[AuditLog]:
-        return self.audit_log_repository.get_all_by_userId(user_id)
-    
-    def get_all_by_action(self,action:str) -> List[AuditLog]:
-        return self.audit_log_repository.get_all_by_action(action)
-    
-    def update_result(self,log_id:int,new_result:actionResault) -> int:
-        return self.audit_log_repository.update_result(log_id,new_result)
+    @contextmanager
+    def track(self, user_id: int | None, action: ActionType) -> Iterator[None]:
+        """Commit a change with its success log, or roll back and record failure."""
+        db = self.audit_log_repository.db
+        try:
+            yield
+            self.audit_log_repository.create(user_id, action, ActionResult.SUCCESS)
+            db.commit()
+        except Exception:
+            db.rollback()
+            try:
+                self.audit_log_repository.create(user_id, action, ActionResult.FAILURE)
+                db.commit()
+            except Exception:
+                db.rollback()
+                # Preserve the original error if even the failure log cannot be saved.
+                logger.exception("Could not persist audit failure for action %s", action.value)
+            raise
 
-    def get_all_by_result(self,result:actionResault) -> List[AuditLog]:
-        return self.audit_log_repository.get_all_by_result(result)
-
-    def get_all_by_userName(self,user_name:str) -> List[AuditLog]:
-         user_id=self.user_service.get_user_id_by_userName(user_name)
-         return self.audit_log_repository.get_all_by_userId(user_id)
-
-
+    def get_all(
+        self,
+        *,
+        user_id: int | None = None,
+        username: str | None = None,
+        action: ActionType | None = None,
+        result: ActionResult | None = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[AuditLog]:
+        return self.audit_log_repository.get_all(
+            user_id=user_id,
+            username=username,
+            action=action,
+            result=result,
+            skip=skip,
+            limit=limit,
+        )

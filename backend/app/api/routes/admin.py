@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
-from app.core.security import hash_password
 from app.db.session import get_db
+from app.dependencies.AuditLogRepository_dependencies import get_audit_log_repository_service
 from app.dependencies.user_dependencies import get_user_service
+from app.models.Constants.actionTypes import ActionType
 from app.models.user import User, UserRole
 from app.schemas.user import (
     AdminUserCreate,
@@ -13,29 +13,12 @@ from app.schemas.user import (
     DashboardStats,
     UserOut,
 )
+from app.services.AuditLogservice import AuditLogService
 from app.services.user_service import UserService
 from app.tasks.celery_app import celery_app
 from app.tasks.tasks import send_welcome_email
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
-
-
-
-
-def protect_last_admin(db: Session, target: User, removing_admin_access: bool) -> None:
-    if not removing_admin_access:
-        return
-
-    active_admin_count = (
-        db.query(User)
-        .filter(User.role == UserRole.ADMIN.value, User.is_active.is_(True))
-        .count()
-    )
-    if target.role == UserRole.ADMIN.value and target.is_active and active_admin_count <= 1:
-        raise HTTPException(
-            status_code=400,
-            detail="You cannot remove or deactivate the last active admin",
-        )
 
 
 @router.get("/dashboard", response_model=DashboardStats)
@@ -94,64 +77,48 @@ def get_user(
 @router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_user(
     payload: AdminUserCreate,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
+    user_service: UserService = Depends(get_user_service),
 ):
-    email = str(payload.email).lower()
-    if db.query(User).filter(User.email == email).first():
-        raise HTTPException(status_code=409, detail="Email is already registered")
-
-    user = User(
-        email=email,
-        full_name=payload.full_name.strip(),
-        hashed_password=hash_password(payload.password),
-        role=payload.role.value,
-        is_active=payload.is_active,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
+    return user_service.create_user(payload, admin)
 
 
 @router.patch("/users/{user_id}", response_model=UserOut)
 def update_user(
     user_id: int,
     payload: AdminUserUpdate,
-    db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
-    user_service: UserService = Depends(get_user_service)
+    user_service: UserService = Depends(get_user_service),
 ):
     return user_service.admin_update_user(user_id, payload, admin)
-
 
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(
     user_id: int,
-    db: Session = Depends(get_db),
     user_service: UserService = Depends(get_user_service),
     admin: User = Depends(require_admin),
 ):
-    user_service.delete_user(user_id)
+    user_service.delete_user(user_id, admin)
     return None
 
 
 @router.post("/users/{user_id}/send-welcome-email")
 def queue_welcome_email(
     user_id: int,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
     user_service: UserService = Depends(get_user_service),
+    audit_log_service: AuditLogService = Depends(get_audit_log_repository_service),
 ):
-    target = user_service.get_user_or_404(user_id)
-    try:
-        task = send_welcome_email.delay(target.id, target.email)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Could not connect to the background task broker",
-        ) from exc
+    with audit_log_service.track(admin.id, ActionType.Send_welcome_email):
+        target = user_service.get_user_or_404(user_id)
+        try:
+            task = send_welcome_email.delay(target.id, target.email)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Could not connect to the background task broker",
+            ) from exc
 
     return {"task_id": task.id, "message": "Welcome email task queued"}
 

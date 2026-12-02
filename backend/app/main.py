@@ -6,6 +6,7 @@ from app.api.router import api_router
 from app.core.config import settings
 from app.db.base import Base
 from app.db.session import engine
+from app.models.auditLog import AuditLog  # noqa: F401 - registers model metadata
 from app.models.user import User  # noqa: F401 - registers model metadata
 from app.seed import create_default_admin
 
