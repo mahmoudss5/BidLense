@@ -3,12 +3,13 @@
 A simple FastAPI backend with:
 
 - Two roles: `admin` and `user`
-- Register and login
+- Admin-managed account creation and login
 - JWT access tokens
 - Password hashing with bcrypt
 - PostgreSQL + SQLAlchemy
 - Redis + Celery background worker
 - Admin dashboard and user management
+- Transactional audit logs for authentication and account changes
 - Docker Compose for local development
 
 ## 1. Run the project
@@ -40,19 +41,8 @@ automatically promoted to admin.
 
 ## 2. Authentication
 
-### Register a normal user
-
-`POST /api/v1/auth/register`
-
-```json
-{
-  "email": "user@example.com",
-  "full_name": "Regular User",
-  "password": "UserPassword123!"
-}
-```
-
-Public registration always creates a `user`; clients cannot register themselves as admins.
+Accounts are created by an administrator through `POST /api/v1/admin/users`.
+There is currently no public registration endpoint.
 
 ### Login
 
@@ -132,8 +122,8 @@ their own admin account, or removing the last active admin.
 
 ## 5. Celery and email
 
-Registering a user queues a welcome-email task. An admin can queue it again from the
-admin endpoint. The worker is the `worker` service in Docker Compose.
+An admin can queue a welcome email from the admin endpoint. The worker is the
+`worker` service in Docker Compose. Account creation does not automatically send email.
 
 To send real emails, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
 `SMTP_PASSWORD`, `SMTP_FROM`, and `SMTP_USE_TLS` in `.env`, then restart the worker:
@@ -151,7 +141,52 @@ View worker logs:
 docker compose logs -f worker
 ```
 
-## 6. Useful commands
+## 6. Audit logs
+
+Audit records are written for:
+
+- Login success, incorrect credentials, unknown accounts, and inactive accounts.
+- Admin account creation, updates, and deletion.
+- Changes to a user's own profile or password.
+- Welcome-email queue attempts, including broker failures.
+- Initial admin creation during startup (once, when the account is first created).
+
+Each record contains `id`, `user_id`, `action`, `result`, and a UTC `timestamp`.
+`user_id` identifies the **actor** who performed the operation, including an admin
+acting on another account. Unknown-account login attempts and system startup use
+`null`. The current table does not store the target account, changed values,
+credentials, or tokens.
+Records survive deletion of the actor's account. Email-based filtering can only
+resolve accounts that still exist with their current email; ID filtering also
+works for deleted accounts.
+
+Database changes and their success records commit in the same transaction. If
+the operation fails, its changes roll back and a failure record is committed
+separately. If audit storage fails, account changes also roll back; failure logging
+is best effort when the database itself is unavailable. Email-queue success means
+the broker accepted the task, not that email was delivered. Broker enqueueing is
+an external side effect and cannot roll back if a later audit commit fails.
+
+All audit endpoints require an active admin token and return newest records first.
+They support `skip` (default `0`) and `limit` (default `100`, maximum `100`).
+
+| Method | Endpoint | Filter |
+|---|---|---|
+| GET | `/api/v1/audit/` | Optional combined `user_id`, `username`, `action`, `result` filters |
+| GET | `/api/v1/audit/user/{user_id}` | Actor ID |
+| GET | `/api/v1/audit/username/{username}` | Actor's login email, normalized to lowercase |
+| GET | `/api/v1/audit/action/{action}` | Action |
+| GET | `/api/v1/audit/result/{result}` | `success` or `failure` |
+
+Actions currently recorded are `login`, `add_user`, `update_user`, `delete_user`,
+and `send_welcome_email`. The existing `logout` enum value is reserved; there is
+no logout endpoint. Audit history has no public create, edit, or delete endpoint.
+Read-only requests, request-schema validation errors, and access denials before
+an operation reaches its service are not recorded.
+
+Example: `GET /api/v1/audit/?action=update_user&result=failure&limit=20`.
+
+## 7. Useful commands
 
 ```bash
 # Stop services
@@ -161,10 +196,24 @@ docker compose down
 docker compose down -v
 
 # Run tests inside the API container
-docker compose exec api pytest
+docker compose exec backend python -m pytest -q
 ```
 
-## 7. Project structure
+Tests use an isolated in-memory SQLite database by default. From the repository root,
+the backend suite can also run independently of Compose:
+
+```bash
+docker build -t bidlens-backend-test backend
+docker run --rm bidlens-backend-test python -m pytest -q -p no:cacheprovider
+```
+
+To verify PostgreSQL, provide `TEST_DATABASE_URL` for a **disposable test database**.
+The fixtures create and drop its application tables for each test. The suite covers
+API serialization and access controls, success and failure records, filtering,
+pagination, startup, and rollback when audit insertion or transaction commit fails.
+Broker calls are mocked; the tests do not send email.
+
+## 8. Project structure
 
 ```text
 app/
@@ -173,6 +222,7 @@ app/
       auth.py
       users.py
       admin.py
+      auditLog.py
     deps.py
     router.py
   core/
@@ -183,9 +233,14 @@ app/
     session.py
   models/
     user.py
+    auditLog.py
+  repositories/
+  services/
+  dependencies/
   schemas/
     auth.py
     user.py
+    audit_log.py
   tasks/
     celery_app.py
     tasks.py
@@ -193,6 +248,7 @@ app/
   seed.py
 tests/
   test_security.py
+  test_audit_integration.py
 Dockerfile
 docker-compose.yml
 requirements.txt
@@ -205,6 +261,6 @@ This is a starter project, not a fully hardened production deployment. Before de
 - Use a strong secret manager value for `SECRET_KEY` and strong database credentials.
 - Use HTTPS and configure CORS deliberately if a browser frontend is added.
 - Add Alembic migrations instead of relying on `create_all`.
-- Add rate limiting, audit logs, refresh-token rotation/revocation and account recovery.
+- Add rate limiting, refresh-token rotation/revocation and account recovery.
 - Configure SMTP credentials securely.
-- Add integration tests for database and role-protected endpoints.
+- Extend integration tests as new tender-processing services are implemented.
