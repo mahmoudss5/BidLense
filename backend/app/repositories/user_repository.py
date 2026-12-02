@@ -42,6 +42,7 @@ class UserRepository:
             query = query.filter(User.is_active.is_(is_active))
         return query.order_by(User.id.desc()).offset(skip).limit(limit).all()
 
+
     def get_user_or_404(self, user_id: int) -> User:
         user = self.get_user_by_id(user_id)
         if user is None:
