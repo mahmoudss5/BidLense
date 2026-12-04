@@ -1,7 +1,8 @@
 # BidLens frontend
 
-React, TypeScript, and Tailwind CSS frontend for the BidLens tender workspace. The first screen
-implements the approved login design and authenticates against the FastAPI backend.
+React, TypeScript, and Tailwind CSS frontend for the BidLens tender workspace. It
+implements the approved login and admin home designs. Authentication uses the
+existing FastAPI backend; the admin document workspace currently runs in the browser.
 
 ## Local development
 
@@ -23,8 +24,14 @@ npm run dev
 
 Open the Local URL printed by Vite. Anonymous visitors are redirected to `/login`.
 Use an account created by the backend administrator; public registration is not
-available. After sign-in, `/` shows the authenticated profile as a small protected
-landing page. The tender dashboard will be implemented separately.
+available. After sign-in, administrators are redirected from `/` to `/admin`.
+Other users see their account page at `/`. The account page is also available at
+`/account`; regular users cannot navigate to the admin workspace.
+
+To preview the admin design without starting a backend, run `npm run dev` and open
+`/test/admin-preview.html` on the Vite URL. This development fixture uses a demo
+identity, makes no authentication requests, and is excluded from the production
+build. The normal `/admin` route still requires the existing sign-in flow.
 
 Optional frontend settings are documented in `.env.example`. The defaults work
 without creating a frontend `.env`:
@@ -41,7 +48,7 @@ local development. Keep secrets out of `VITE_` variables: those values are publi
 
 ```text
 src/
-  app/                        Guest and authenticated route boundaries
+  app/                        Providers, session cache, and role-based route boundaries
   config/                     Public environment configuration
   features/
     auth/
@@ -52,16 +59,58 @@ src/
       context/                Auth context and provider
       components/             One UI component per file, styled with Tailwind utilities
       pages/                  Login layout composed from small components
-    workspace/pages/          Authenticated account landing page
+    admin/
+      components/             Responsive sidebar, header, account menu, and layout
+      config/                 Navigation entries
+      hooks/                  Shared admin layout actions
+    documents/
+      api/                    Browser storage adapter and IndexedDB persistence
+      services/               Validation, filtering, pagination, upload, and CSV export
+      hooks/                  Queries, mutations, filters, selection, and upload state
+      interfaces/             Document records, requests, responses, and filters
+      components/             Upload controls, library, table rows, and dialogs
+      pages/                  Admin home composed from small components
+      data/                   Clearly labeled sample records
+    workspace/pages/          Authenticated account page
   shared/
     api/                      Fetch client, typed errors, and API contracts
-    components/               Reusable brand, fields, button, and loading screen
+    components/               Reusable brand, fields, buttons, avatar, and modal
+    hooks/                    Shared debouncing
+    utils/                    File sizes and browser downloads
   test/                       Shared test setup and fixtures
 ```
 
-Components call hooks; authentication hooks use services; services use API
-functions. HTTP requests and browser storage stay out of presentation components.
+Components call hooks; hooks use services; services use API functions. TanStack
+Query manages document queries, mutation state, and cache invalidation. HTTP
+requests and browser storage stay out of presentation components.
 Each React component has its own file. `App.tsx` only declares routes.
+
+## Admin document preview
+
+The home page includes document selection and drag-and-drop, document type radios,
+search, status and type filters, sorting, pagination, row selection, CSV export,
+and a document details dialog. Search and filters are reflected in the route query
+string. The sidebar and navigation drawer adapt to desktop and mobile; other
+admin screens are marked **Soon** until implemented.
+
+Document behavior is frontend-only:
+
+- Eight sample metadata records demonstrate processing, review, ready, and failed
+  states. They have no original file and cannot be downloaded.
+- Added PDF, DOC, and DOCX files are validated (25 MB per file, five per batch),
+  saved in IndexedDB, and marked **Uploaded**. Processing is not simulated.
+- Metadata and original files persist across reloads in this browser and origin,
+  grouped by the signed-in user's ID. Clearing site data removes them; they do
+  not sync between browsers or devices. Account grouping is a convenience for
+  the local preview, not a security boundary.
+- Original files can be downloaded from their details dialog. CSV export includes
+  the selected rows, or all matching records across pages when none are selected.
+  Spreadsheet formula prefixes are escaped.
+- No document requests are sent to the backend. A future integration can replace
+  `features/documents/api/documentsApi.ts` while preserving the UI and service layers.
+
+The page labels this behavior as a **Frontend preview**. Existing authentication
+requests continue to use the backend as before.
 
 ## Styling
 
@@ -121,7 +170,11 @@ ESLint checks. `npm run format` applies the shared Prettier configuration.
 Tests cover the actual form encoding and profile request, authentication errors,
 network failures, safe session persistence, corrupt and expired storage, session
 expiry, protected routes, password visibility, help guidance, and duplicate submits.
-They mock HTTP responses and do not contact a live account.
+Admin tests cover role routing, filtering, pagination, selection, validation,
+sample details, and browser-only uploads. Service tests use an in-memory IndexedDB
+implementation to check original-file persistence, account grouping, partial batch
+failures, and CSV export. They mock authentication HTTP responses and do not contact
+a live account or document API.
 
 ## Design asset
 
