@@ -29,7 +29,7 @@ def create_default_admin() -> None:
                     "it was not automatically promoted"
                 )
             return
-
+        logger.info("Creating default admin account: %s", email)
         admin = User(
             email=email,
             full_name=settings.ADMIN_FULL_NAME,
