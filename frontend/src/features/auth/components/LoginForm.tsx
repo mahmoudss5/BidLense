@@ -2,7 +2,7 @@ import { Button } from '../../../shared/components/Button'
 import { TextField } from '../../../shared/components/TextField'
 import { TextLinkButton } from '../../../shared/components/TextLinkButton'
 import { useLogin } from '../hooks/useLogin'
-import { PasswordField } from './PasswordField'
+import { PasswordField } from '../../../shared/components/PasswordField'
 
 interface LoginFormProps {
   onContactAdministrator: () => void
