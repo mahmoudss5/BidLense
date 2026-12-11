@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 import { GuestRoute } from './app/GuestRoute'
 import { ProtectedRoute } from './app/ProtectedRoute'
 import { LoginPage } from './features/auth/pages/LoginPage'
@@ -8,22 +8,51 @@ import { AdminRoute } from './app/AdminRoute'
 import { AdminLayout } from './features/admin/components/AdminLayout'
 import { AdminHomePage } from './features/documents/pages/AdminHomePage'
 
+const router = createBrowserRouter([
+  {
+    element: <GuestRoute />,
+    children: [
+      {
+        path: "/login",
+        element: <LoginPage />,
+      },
+    ],
+  },
+  {
+    path: "/",
+    element: <ProtectedRoute />,
+    children: [
+      {
+        index: true,
+        element: <HomePage />,
+      },
+      {
+        path: "account",
+        element: <WorkspacePage />,
+      },
+      {
+        path: "admin",
+        element: <AdminRoute />,
+        children: [
+          {
+            element: <AdminLayout />,
+            children: [
+              {
+                index: true,
+                element: <AdminHomePage />,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: "*",
+    element: <Navigate to="/" replace />,
+  },
+])
+
 export default function App() {
-  return (
-    <Routes>
-      <Route element={<GuestRoute />}>
-        <Route path="/login" element={<LoginPage />} />
-      </Route>
-      <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/account" element={<WorkspacePage />} />
-        <Route element={<AdminRoute />}>
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminHomePage />} />
-          </Route>
-        </Route>
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  )
+  return <RouterProvider router={router} />;
 }

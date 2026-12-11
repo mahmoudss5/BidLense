@@ -43,3 +43,8 @@ class DashboardStats(BaseModel):
     inactive_users: int
     admin_users: int
     regular_users: int
+
+class UserSettings(BaseModel):
+    email_notifications: bool
+    sms_notifications: bool
+    push_notifications: bool

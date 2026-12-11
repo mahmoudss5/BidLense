@@ -21,3 +21,6 @@ def update_my_profile(
     user_service: UserService = Depends(get_user_service),
 ):
     return user_service.update_user(payload, current_user)
+
+
+@router.get("/settings/{user_id}")
