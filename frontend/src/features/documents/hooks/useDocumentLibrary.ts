@@ -1,13 +1,33 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { DocumentRecord } from '../interfaces/document'
-import { useDocumentActions } from './useDocumentActions'
+import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue'
+import { saveBlob } from '../../../shared/utils/files'
+import { useAuth } from '../../auth/hooks/useAuth'
+import type { DocumentFilters, DocumentRecord } from '../interfaces/document'
+import { documentService } from '../services/documentService'
 import { useDocumentFilters } from './useDocumentFilters'
-import { useDocuments } from './useDocuments'
 
 export function useDocumentLibrary() {
+  const { session } = useAuth()
+  const userId = session?.user.id
   const { filters, updateFilter, resetFilters } = useDocumentFilters()
-  const query = useDocuments(filters)
-  const actions = useDocumentActions()
+  const search = useDebouncedValue(filters.search)
+  const queryFilters = { ...filters, search }
+  const query = useQuery({
+    queryKey: ['documents', userId, queryFilters],
+    queryFn: ({ signal }) => documentService.list(queryFilters, userId!, signal),
+    enabled: session?.user.role === 'admin' && filters.search === search,
+  })
+  const download = useMutation({
+    mutationFn: async (document: DocumentRecord) => {
+      saveBlob(await documentService.download(document.id, userId!), document.filename)
+    },
+  })
+  const exportList = useMutation({
+    mutationFn: async ({ filters, ids }: { filters: DocumentFilters; ids: number[] }) => {
+      saveBlob(await documentService.export(filters, ids, userId!), 'bidlens-documents.csv')
+    },
+  })
   const key = JSON.stringify(filters)
   const [selection, setSelection] = useState<{ key: string; ids: number[] }>({ key, ids: [] })
   const [selectedDocument, setSelectedDocument] = useState<DocumentRecord | null>(null)
@@ -26,9 +46,19 @@ export function useDocumentLibrary() {
     filters,
     updateFilter,
     resetFilters,
-    query,
-    actions,
     documents,
+    counts: query.data?.counts ?? { all: 0, needs_review: 0, processing: 0 },
+    total: query.data?.total ?? 0,
+    page: query.data?.page ?? filters.page,
+    isFiltered: Boolean(filters.search || filters.document_type || filters.status),
+    isLoading: query.isPending,
+    isFetching: query.isFetching,
+    loadError: query.error?.message ?? null,
+    retry: () => void query.refetch(),
+    isDownloading: download.isPending,
+    isExporting: exportList.isPending,
+    actionError: download.error?.message ?? exportList.error?.message ?? null,
+    downloadDocument: (document: DocumentRecord) => download.mutate(document),
     selected,
     selectedDocument,
     setSelectedDocument,
@@ -38,6 +68,6 @@ export function useDocumentLibrary() {
         key,
         ids: selected.length === documents.length ? [] : documents.map((document) => document.id),
       }),
-    exportDocuments: () => actions.exportList.mutate({ filters, ids: selected }),
+    exportDocuments: () => exportList.mutate({ filters, ids: selected }),
   }
 }

@@ -4,13 +4,14 @@ import type { SelectHTMLAttributes } from 'react'
 
 interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string
+  showLabel?: boolean
 }
 
-export function SelectField({ label, children, ...props }: SelectFieldProps) {
+export function SelectField({ label, showLabel = false, children, ...props }: SelectFieldProps) {
   const id = useId()
   return (
     <div className="relative">
-      <label htmlFor={id} className="sr-only">
+      <label htmlFor={id} className={showLabel ? 'mb-1.5 block text-sm font-semibold' : 'sr-only'}>
         {label}
       </label>
       <select
@@ -22,7 +23,7 @@ export function SelectField({ label, children, ...props }: SelectFieldProps) {
       </select>
       <ChevronDown
         size={16}
-        className="pointer-events-none absolute top-3 right-3 text-muted"
+        className="pointer-events-none absolute right-3 bottom-3 text-muted"
         aria-hidden="true"
       />
     </div>

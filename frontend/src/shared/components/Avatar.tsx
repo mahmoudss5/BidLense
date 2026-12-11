@@ -1,6 +1,12 @@
 interface AvatarProps {
   name: string
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
+}
+
+const sizes = {
+  sm: 'size-8 text-xs',
+  md: 'size-10 text-sm',
+  lg: 'size-18 text-2xl',
 }
 
 export function Avatar({ name, size = 'md' }: AvatarProps) {
@@ -16,7 +22,7 @@ export function Avatar({ name, size = 'md' }: AvatarProps) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-primary/12 font-semibold text-primary ${size === 'sm' ? 'size-8 text-xs' : 'size-10 text-sm'}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-primary/12 font-semibold text-primary ${sizes[size]}`}
     >
       {initials}
     </span>

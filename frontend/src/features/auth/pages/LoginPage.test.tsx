@@ -1,19 +1,18 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../../../App'
+import { appRoutes } from '../../../app/routes'
 import { jsonResponse, testToken, testUser } from '../../../test/fixtures'
 import { AuthProvider } from '../context/AuthProvider'
 import { authStorage } from '../services/authStorage'
 
 function renderApp(path = '/login') {
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] })
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </MemoryRouter>,
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>,
   )
 }
 

@@ -39,6 +39,28 @@ On first startup, the API creates the admin account configured by `ADMIN_EMAIL` 
 `ADMIN_PASSWORD`, if that email does not already exist. Existing accounts are never
 automatically promoted to admin.
 
+### Updating an existing database
+
+`Base.metadata.create_all()` creates missing tables; it does not add columns to
+existing tables. After adding `User.added_by`, apply the versioned SQL migration
+before restarting the API. Run this from the repository root, using the same
+Compose project name and override files as your existing stack:
+
+```bash
+docker compose exec -T backend python -c '
+import sys
+from app.db.session import engine
+
+with engine.begin() as connection:
+    connection.exec_driver_sql(sys.stdin.read())
+' < backend/migrations/001_add_users_added_by.sql
+
+docker compose restart backend
+```
+
+The migration adds a nullable self-referencing `added_by` column without changing
+existing account data. It is safe to rerun when the column already exists.
+
 ## 2. Authentication
 
 Accounts are created by an administrator through `POST /api/v1/admin/users`.
@@ -80,6 +102,19 @@ In Swagger UI, click **Authorize** and enter the email as the username and the p
 |---|---|---|---|
 | GET | `/api/v1/users/me` | Admin/User | Get own profile |
 | PATCH | `/api/v1/users/me` | Admin/User | Update own name or password |
+
+To change your own password, send both `old_password` and `password` in the PATCH
+body. The old password is verified before any changes are saved; a missing or
+incorrect old password returns `400`. Name-only updates do not need it.
+
+```json
+{
+  "old_password": "CurrentPassword123!",
+  "password": "NewPassword123!"
+}
+```
+
+Admin password resets through `/api/v1/admin/users/{id}` keep their existing behavior.
 
 ## 4. Admin endpoints
 

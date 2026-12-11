@@ -11,7 +11,7 @@ export function WorkspacePage() {
     <main className="min-h-svh bg-surface px-[clamp(1.5rem,5vw,5rem)] py-10">
       <header className="flex items-center justify-between gap-6">
         <BrandLogo />
-        <Button variant="secondary" onClick={signOut}>
+        <Button variant="danger" onClick={signOut}>
           Sign out
         </Button>
       </header>

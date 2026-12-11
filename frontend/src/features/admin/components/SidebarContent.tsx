@@ -1,5 +1,5 @@
-import { Building2, CircleHelp } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Building2, CircleHelp, Settings } from 'lucide-react'
+import { Link, NavLink } from 'react-router-dom'
 import { BrandLogo } from '../../../shared/components/BrandLogo'
 import { Avatar } from '../../../shared/components/Avatar'
 import { useAuth } from '../../auth/hooks/useAuth'
@@ -30,6 +30,16 @@ export function SidebarContent({ onHelp, onNavigate }: SidebarContentProps) {
         </div>
       </div>
       <div className="mt-auto pt-10">
+        <NavLink
+          to="/admin/settings"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `mb-2 flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus ${isActive ? 'bg-primary/10 font-semibold text-primary' : 'text-muted hover:bg-surface hover:text-primary'}`
+          }
+        >
+          <Settings size={19} strokeWidth={1.7} aria-hidden="true" />
+          Account settings
+        </NavLink>
         <button
           type="button"
           onClick={onHelp}
@@ -39,7 +49,7 @@ export function SidebarContent({ onHelp, onNavigate }: SidebarContentProps) {
           Help & documentation
         </button>
         <Link
-          to="/account"
+          to="/admin/settings"
           onClick={onNavigate}
           className="flex items-center gap-3 border-t border-border/70 px-2 pt-5 focus-visible:outline-2 focus-visible:outline-focus"
         >

@@ -3,8 +3,7 @@ import { File as NativeFile } from 'node:buffer'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DocumentFilters } from '../interfaces/document'
-import { documentService } from './documentService'
-import { validateDocument } from './documentValidation'
+import { documentService, validateDocument } from './documentService'
 
 const filters: DocumentFilters = { search: '', sort: 'newest', page: 1, page_size: 5 }
 const uploader = { id: 51, full_name: 'Preview Administrator' }

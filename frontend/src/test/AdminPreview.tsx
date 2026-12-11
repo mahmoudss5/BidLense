@@ -6,9 +6,12 @@ import { AdminLayout } from '../features/admin/components/AdminLayout'
 import { AuthContext } from '../features/auth/context/AuthContext'
 import type { AuthContextValue } from '../features/auth/interfaces/auth'
 import { AdminHomePage } from '../features/documents/pages/AdminHomePage'
+import { userSettingsQueryKey } from '../features/settings/hooks/useAccountSettings'
+import type { UserSettings } from '../features/settings/interfaces/settings'
+import { AccountSettingsPage } from '../features/settings/pages/AccountSettingsPage'
 import { WorkspacePage } from '../features/workspace/pages/WorkspacePage'
 
-const previewIdentity: AuthContextValue = {
+const previewIdentity = {
   session: {
     user: {
       id: 9999,
@@ -26,8 +29,19 @@ const previewIdentity: AuthContextValue = {
     throw new Error('Use the login page to sign in to a real account.')
   },
   signOut: () => window.location.assign('/login'),
-}
+} satisfies AuthContextValue
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+const previewUser = previewIdentity.session.user
+const previewSettingsKey = userSettingsQueryKey(previewUser.id)
+client.setQueryDefaults(previewSettingsKey, { gcTime: Infinity })
+client.setQueryData<UserSettings>(previewSettingsKey, {
+  full_name: previewUser.full_name,
+  email: previewUser.email,
+  role: previewUser.role,
+  status: 'Active',
+  member_since: previewUser.created_at,
+  added_by: null,
+})
 
 export function AdminPreview() {
   return (
@@ -37,6 +51,9 @@ export function AdminPreview() {
           <Routes>
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminHomePage />} />
+            </Route>
+            <Route path="/admin/settings" element={<AdminLayout isSettings />}>
+              <Route index element={<AccountSettingsPage readOnly />} />
             </Route>
             <Route path="/account" element={<WorkspacePage />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />

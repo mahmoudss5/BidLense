@@ -52,8 +52,7 @@ src/
   config/                     Public environment configuration
   features/
     auth/
-      api/                    HTTP endpoints and OAuth2 request encoding
-      services/               Sign-in orchestration and token persistence
+      services/               HTTP calls, OAuth2 encoding, sign-in, and token persistence
       hooks/                  Form state, session restoration, expiry, and context access
       interfaces/             Typed requests, responses, users, and sessions
       context/                Auth context and provider
@@ -64,26 +63,61 @@ src/
       config/                 Navigation entries
       hooks/                  Shared admin layout actions
     documents/
-      api/                    Browser storage adapter and IndexedDB persistence
-      services/               Validation, filtering, pagination, upload, and CSV export
-      hooks/                  Queries, mutations, filters, selection, and upload state
+      services/               Browser persistence, validation, filtering, upload, and CSV export
+      hooks/                  Library state, URL filters, and upload state
       interfaces/             Document records, requests, responses, and filters
       components/             Upload controls, library, table rows, and dialogs
       pages/                  Admin home composed from small components
       data/                   Clearly labeled sample records
+    settings/
+      services/               Account settings GET and profile/password PATCH requests
+      hooks/                  Loading, validation, saving, feedback, and cache updates
+      interfaces/             Settings response, update request, and feedback types
+      components/             Account form and the individual settings cards
+      pages/                  Account settings page layout and loading/error states
     workspace/pages/          Authenticated account page
   shared/
     api/                      Fetch client, typed errors, and API contracts
-    components/               Reusable brand, fields, buttons, avatar, and modal
+    components/               Reusable brand, fields, password input, buttons, avatar, and modal
     hooks/                    Shared debouncing
     utils/                    File sizes and browser downloads
   test/                       Shared test setup and fixtures
 ```
 
-Components call hooks; hooks use services; services use API functions. TanStack
-Query manages document queries, mutation state, and cache invalidation. HTTP
-requests and browser storage stay out of presentation components.
-Each React component has its own file. `App.tsx` only declares routes.
+The main flow is **component/page → hook → service → backend**. Services contain
+their API calls directly and use the shared `apiClient` for HTTP, headers, and
+errors. There is no additional API layer inside each feature. The document service
+currently uses IndexedDB instead of HTTP.
+
+Hooks own screen behavior: loading, form validation, submissions, selection, and
+query cache updates. Components render the UI and call the actions returned by
+hooks. Small UI details such as password visibility and dialog focus stay with
+their controls. TanStack Query is used inside hooks, not in page/form components.
+Each React component has its own file. `app/routes.tsx` declares the routes;
+`App.tsx` creates the browser router. Tests use the same route definitions with
+a memory router. The app has a single router provider.
+
+For example, account settings is organized as:
+
+```text
+AccountSettingsPage / AccountSettingsForm
+  → useAccountSettings
+    → settingsService
+      → apiClient
+        → GET /api/v1/users/settings or PATCH /api/v1/users/me
+```
+
+Change an endpoint in `settings/services/settingsService.ts`, profile validation
+or save behavior in `settings/hooks/useAccountSettings.ts`, and layout in the
+settings components. Response/request types live in `settings/interfaces/settings.ts`.
+
+The account menu's **Your account** link opens `/admin/settings`. Password changes
+have their own `ChangePassword` component and `useChangePassword` hook. Clicking
+**Change password** reveals a separate form for the old password, new password, and
+confirmation. Its request sends `old_password` and `password`; the backend verifies
+the old password. Success collapses and clears the form, and canceling clears it
+without saving. **Save changes** only saves the profile name, even when the password
+form is open.
 
 ## Admin document preview
 
@@ -106,8 +140,9 @@ Document behavior is frontend-only:
 - Original files can be downloaded from their details dialog. CSV export includes
   the selected rows, or all matching records across pages when none are selected.
   Spreadsheet formula prefixes are escaped.
-- No document requests are sent to the backend. A future integration can replace
-  `features/documents/api/documentsApi.ts` while preserving the UI and service layers.
+- No document requests are sent to the backend. A future integration can add HTTP
+  calls directly to `features/documents/services/documentService.ts` while keeping
+  the hooks and components unchanged.
 
 The page labels this behavior as a **Frontend preview**. Existing authentication
 requests continue to use the backend as before.
@@ -125,7 +160,7 @@ the Tailwind Prettier plugin sorts utility classes automatically.
 
 1. `LoginRequest` contains an email and password for the UI.
 2. The service normalizes the email without changing the password.
-3. `authApi.login` posts an `application/x-www-form-urlencoded` body containing
+3. `authService.signIn` posts an `application/x-www-form-urlencoded` body containing
    `username` and `password` to `POST /api/v1/auth/login`, matching FastAPI OAuth2.
 4. The token response is used to request `GET /api/v1/users/me` with a Bearer header.
 5. A session is established only after the backend returns the user profile.
@@ -144,6 +179,36 @@ boundaries, not authorization enforcement.
 
 ## Docker
 
+### Development with hot reload
+
+Use Docker Compose 2.24.4 or later. From the repository root:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build --renew-anon-volumes
+```
+
+Open `http://localhost:3000`. The additional file overrides only the frontend:
+Vite serves the app, watches your mounted source files, and forwards `/api` to
+`http://backend:8000` on the existing Compose network. React and Tailwind changes
+appear on save without rebuilding the image. The source mount is read-only in the
+container; a separate anonymous volume holds the container's `node_modules`.
+
+Filesystem polling is enabled for Docker Desktop file sharing. To use native
+file events instead, set `WATCH_USE_POLLING=false` before starting Compose. To
+choose another local port, set `FRONTEND_DEV_PORT`, for example:
+
+```bash
+FRONTEND_DEV_PORT=3001 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build --renew-anon-volumes
+```
+
+When `package.json` or `package-lock.json` changes, rerun the development command.
+`--renew-anon-volumes` refreshes the dependency volume from the rebuilt image;
+the named PostgreSQL data volume is preserved. When updating an existing stack,
+use its existing Compose project name (`-p NAME`) and include any local override
+files it requires.
+
+### Compiled frontend through Nginx
+
 From the repository root:
 
 ```bash
@@ -154,7 +219,11 @@ The frontend is available at `http://localhost:3000`. A multi-stage build serves
 the compiled app through Nginx, forwards `/api` to the backend service, and supports
 refreshing client-side routes such as `/login`. Health checks gate frontend startup
 on backend readiness. Frontend configuration is compiled at build time, rather than
-read from runtime environment variables.
+read from runtime environment variables. This serves a build snapshot; use the
+development override above for hot reload. To switch an existing development
+frontend back to this mode, run `docker compose up -d --build frontend` with the
+same project name. The frontend's production target and Nginx configuration are
+unchanged.
 
 ## Checks
 
@@ -175,6 +244,11 @@ sample details, and browser-only uploads. Service tests use an in-memory Indexed
 implementation to check original-file persistence, account grouping, partial batch
 failures, and CSV export. They mock authentication HTTP responses and do not contact
 a live account or document API.
+
+Account settings tests exercise the page, hook, and service together: loading and
+retry, authenticated requests, changed-field payloads, password disclosure and
+confirmation, independent profile/password saves, pending submissions, successful
+cache updates, cancel, errors, and read-only preview.
 
 ## Design asset
 

@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { fileIdentity } from '../../../shared/utils/files'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { MAX_UPLOAD_FILES } from '../config/documents'
 import type { DocumentType } from '../interfaces/document'
-import { documentService } from '../services/documentService'
-import { fileIdentity, validateDocument } from '../services/documentValidation'
+import { documentService, validateDocument } from '../services/documentService'
 
 export function useDocumentUpload() {
   const { session } = useAuth()

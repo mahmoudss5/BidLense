@@ -1,16 +1,25 @@
 import { useState } from 'react'
-import type { InputHTMLAttributes } from 'react'
-import { TextField } from '../../../shared/components/TextField'
+import type { ComponentProps } from 'react'
+import { TextField } from './TextField'
 
-export function PasswordField(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+type PasswordFieldProps = Omit<
+  ComponentProps<typeof TextField>,
+  'type' | 'label' | 'leadingContent' | 'trailingContent'
+> & { label?: string }
+
+export function PasswordField({
+  label = 'Password',
+  autoComplete = 'current-password',
+  ...props
+}: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false)
 
   return (
     <TextField
       {...props}
-      label="Password"
+      label={label}
       type={isVisible ? 'text' : 'password'}
-      autoComplete="current-password"
+      autoComplete={autoComplete}
       trailingContent={
         <button
           className="absolute inset-y-0 right-0 grid w-13 cursor-pointer place-items-center rounded-control text-primary hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus disabled:cursor-not-allowed"

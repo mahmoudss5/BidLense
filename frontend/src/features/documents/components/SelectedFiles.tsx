@@ -1,6 +1,5 @@
 import { FileText, X } from 'lucide-react'
-import { formatFileSize } from '../../../shared/utils/files'
-import { fileIdentity } from '../services/documentValidation'
+import { fileIdentity, formatFileSize } from '../../../shared/utils/files'
 
 interface SelectedFilesProps {
   files: File[]

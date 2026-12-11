@@ -18,6 +18,7 @@ class UserOut(BaseModel):
 
 class MeUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
+    old_password: str | None = Field(default=None, min_length=1, max_length=128)
     password: str | None = Field(default=None, min_length=8, max_length=128)
 
 
@@ -43,3 +44,11 @@ class DashboardStats(BaseModel):
     inactive_users: int
     admin_users: int
     regular_users: int
+
+class UserSettings(BaseModel):
+  full_name: str
+  email:str
+  role:str
+  status:str
+  member_since: datetime
+  added_by: str | None   #just in case user is not an admin

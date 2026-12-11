@@ -2,20 +2,19 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../../../App'
+import { appRoutes } from '../../../app/routes'
 import { AppProviders } from '../../../app/AppProviders'
 import { authStorage } from '../../auth/services/authStorage'
 import { jsonResponse, testToken, testUser } from '../../../test/fixtures'
 
 function renderAdmin(path = '/admin') {
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] })
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppProviders>
-        <App />
-      </AppProviders>
-    </MemoryRouter>,
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>,
   )
 }
 
@@ -46,6 +45,35 @@ describe('admin home page', () => {
       await screen.findByRole('heading', { name: `Welcome, ${testUser.full_name}.` }),
     ).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'Tender documents' })).not.toBeInTheDocument()
+  })
+
+  it('opens account settings from Your account in the account menu', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockImplementation(async (url) =>
+      jsonResponse(
+        url === '/api/v1/users/settings'
+          ? {
+              ...testUser,
+              role: 'admin',
+              status: 'Active',
+              member_since: testUser.created_at,
+              added_by: null,
+            }
+          : { ...testUser, role: 'admin' },
+      ),
+    )
+    renderAdmin()
+    await user.click(await screen.findByLabelText('Account menu'))
+    await user.click(screen.getByRole('link', { name: 'Your account' }))
+    expect(await screen.findByRole('heading', { name: 'Account settings' })).toBeVisible()
+    expect(await screen.findByRole('textbox', { name: 'Full name' })).toHaveValue(
+      testUser.full_name,
+    )
+    expect(screen.getByRole('link', { name: 'Account settings' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/v1/users/settings')
   })
 
   it('filters by review status, document type, and search', async () => {

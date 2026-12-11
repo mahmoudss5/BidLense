@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean
-  variant?: 'primary' | 'secondary'
+  variant?: 'primary' | 'secondary' | 'danger'
   size?: 'md' | 'sm'
 }
 
@@ -10,6 +10,8 @@ const variants = {
   primary: 'border-transparent bg-primary text-white enabled:hover:bg-primary-hover',
   secondary:
     'border-border bg-white text-primary enabled:hover:border-primary enabled:hover:bg-surface',
+  danger:
+    'border-danger-border bg-danger-soft text-danger enabled:hover:border-danger enabled:hover:bg-danger enabled:hover:text-white',
 }
 
 const sizes = {

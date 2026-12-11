@@ -1,6 +1,7 @@
 import { createSampleDocuments } from '../data/sampleDocuments'
 import type { DocumentRecord, DocumentType } from '../interfaces/document'
 
+// The document service owns this browser-only persistence detail.
 interface StoredDocument {
   ownerId: number
   record: DocumentRecord

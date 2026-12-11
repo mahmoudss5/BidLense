@@ -1,0 +1,19 @@
+services:
+  frontend:
+    build:
+      target: development
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+      API_PROXY_TARGET: http://backend:8000
+      WATCH_USE_POLLING: ${WATCH_USE_POLLING:-true}
+    ports: !override
+      - "127.0.0.1:${FRONTEND_DEV_PORT:-3000}:3000"
+    volumes:
+      - ./frontend:/app:ro
+      - /app/node_modules
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/@vite/client').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
