@@ -3,12 +3,6 @@ export interface LoginRequest {
   password: string
 }
 
-/** The OAuth2 form accepted by FastAPI's login endpoint. */
-export interface LoginApiRequest {
-  username: string
-  password: string
-}
-
 export interface LoginResponse {
   access_token: string
   token_type: 'bearer'

@@ -1,14 +1,23 @@
 import { ApiError } from '../../../shared/api/ApiError'
-import { authApi } from '../api/authApi'
-import type { AuthSession, LoginRequest } from '../interfaces/auth'
+import { apiClient } from '../../../shared/api/apiClient'
+import type { AuthSession, AuthUser, LoginRequest, LoginResponse } from '../interfaces/auth'
 import { authStorage } from './authStorage'
+
+function getCurrentUser(accessToken: string, signal?: AbortSignal): Promise<AuthUser> {
+  return apiClient<AuthUser>('/users/me', { accessToken, signal })
+}
 
 export const authService = {
   async signIn(credentials: LoginRequest, signal?: AbortSignal): Promise<AuthSession> {
-    const token = await authApi.login(
-      { username: credentials.email.trim().toLowerCase(), password: credentials.password },
+    const token = await apiClient<LoginResponse>('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        username: credentials.email.trim().toLowerCase(),
+        password: credentials.password,
+      }),
       signal,
-    )
+    })
 
     if (
       token.token_type !== 'bearer' ||
@@ -20,7 +29,7 @@ export const authService = {
     }
 
     const expiresAt = Date.now() + token.expires_in * 1000
-    const user = await authApi.getCurrentUser(token.access_token, signal)
+    const user = await getCurrentUser(token.access_token, signal)
     signal?.throwIfAborted()
     authStorage.save({ accessToken: token.access_token, expiresAt })
     return { user, expiresAt }
@@ -31,7 +40,7 @@ export const authService = {
     if (!token) return null
 
     try {
-      const user = await authApi.getCurrentUser(token.accessToken, signal)
+      const user = await getCurrentUser(token.accessToken, signal)
       return { user, expiresAt: token.expiresAt }
     } catch (error) {
       if (error instanceof ApiError && [401, 403].includes(error.status)) {
