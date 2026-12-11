@@ -27,7 +27,7 @@ export function AdminUserMenu() {
           <p className="mt-1 truncate text-xs text-muted">{user.email}</p>
         </div>
         <Link
-          to="/account"
+          to="/admin/settings"
           className="mt-1 flex items-center gap-2 rounded-md px-3 py-2.5 text-sm hover:bg-surface"
         >
           <UserRound size={16} aria-hidden="true" />

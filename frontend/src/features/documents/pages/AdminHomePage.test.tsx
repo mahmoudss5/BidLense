@@ -47,6 +47,35 @@ describe('admin home page', () => {
     expect(screen.queryByRole('heading', { name: 'Tender documents' })).not.toBeInTheDocument()
   })
 
+  it('opens account settings from Your account in the account menu', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockImplementation(async (url) =>
+      jsonResponse(
+        url === '/api/v1/users/settings'
+          ? {
+              ...testUser,
+              role: 'admin',
+              status: 'Active',
+              member_since: testUser.created_at,
+              added_by: null,
+            }
+          : { ...testUser, role: 'admin' },
+      ),
+    )
+    renderAdmin()
+    await user.click(await screen.findByLabelText('Account menu'))
+    await user.click(screen.getByRole('link', { name: 'Your account' }))
+    expect(await screen.findByRole('heading', { name: 'Account settings' })).toBeVisible()
+    expect(await screen.findByRole('textbox', { name: 'Full name' })).toHaveValue(
+      testUser.full_name,
+    )
+    expect(screen.getByRole('link', { name: 'Account settings' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/v1/users/settings')
+  })
+
   it('filters by review status, document type, and search', async () => {
     const user = userEvent.setup()
     renderAdmin()
