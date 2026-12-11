@@ -2,20 +2,19 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../../../App'
+import { appRoutes } from '../../../app/routes'
 import { AppProviders } from '../../../app/AppProviders'
 import { authStorage } from '../../auth/services/authStorage'
 import { jsonResponse, testToken, testUser } from '../../../test/fixtures'
 
 function renderAdmin(path = '/admin') {
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] })
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppProviders>
-        <App />
-      </AppProviders>
-    </MemoryRouter>,
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>,
   )
 }
 

@@ -83,7 +83,9 @@ src/
 Components call hooks; hooks use services; services use API functions. TanStack
 Query manages document queries, mutation state, and cache invalidation. HTTP
 requests and browser storage stay out of presentation components.
-Each React component has its own file. `App.tsx` only declares routes.
+Each React component has its own file. `app/routes.tsx` declares the routes;
+`App.tsx` creates the browser router. Tests use the same route definitions with
+a memory router. The app has a single router provider.
 
 ## Admin document preview
 
