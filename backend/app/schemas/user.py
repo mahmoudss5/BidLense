@@ -45,6 +45,9 @@ class DashboardStats(BaseModel):
     regular_users: int
 
 class UserSettings(BaseModel):
-    email_notifications: bool
-    sms_notifications: bool
-    push_notifications: bool
+  full_name: str
+  email:str
+  role:str
+  status:str
+  member_since: datetime
+  added_by: str | None   #just in case user is not an admin

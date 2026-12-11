@@ -5,7 +5,7 @@ from app.core.security import hash_password
 from app.models.Constants.actionTypes import ActionType
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
-from app.schemas.user import AdminUserCreate, AdminUserUpdate, MeUpdate
+from app.schemas.user import AdminUserCreate, AdminUserUpdate, MeUpdate, UserSettings
 from app.services.AuditLogservice import AuditLogService
 
 
@@ -130,3 +130,16 @@ class UserService:
                 status_code=400,
                 detail="You cannot remove or deactivate the last active admin",
             )
+
+    def get_user_settings(self, current_user)-> UserSettings:
+      userSettings = UserSettings(
+            full_name=current_user.full_name,
+            email=current_user.email,
+            role=current_user.role,
+            status="Active" if current_user.is_active else "Inactive",
+            member_since=current_user.created_at,
+            added_by=None
+        )
+      if current_user.added_by:
+        userSettings.added_by = self.get_user_by_id(current_user.added_by).full_name
+      return userSettings
