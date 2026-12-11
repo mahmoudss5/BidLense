@@ -1,9 +1,18 @@
-FROM node:22-alpine AS build
+FROM node:22-alpine AS dependencies
 
 WORKDIR /app
 
 COPY package*.json ./
 RUN npm ci
+
+FROM dependencies AS development
+
+COPY . .
+
+EXPOSE 3000
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000", "--strictPort"]
+
+FROM dependencies AS build
 
 COPY . .
 ARG VITE_API_BASE_URL=/api/v1

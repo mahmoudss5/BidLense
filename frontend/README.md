@@ -146,6 +146,36 @@ boundaries, not authorization enforcement.
 
 ## Docker
 
+### Development with hot reload
+
+Use Docker Compose 2.24.4 or later. From the repository root:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build --renew-anon-volumes
+```
+
+Open `http://localhost:3000`. The additional file overrides only the frontend:
+Vite serves the app, watches your mounted source files, and forwards `/api` to
+`http://backend:8000` on the existing Compose network. React and Tailwind changes
+appear on save without rebuilding the image. The source mount is read-only in the
+container; a separate anonymous volume holds the container's `node_modules`.
+
+Filesystem polling is enabled for Docker Desktop file sharing. To use native
+file events instead, set `WATCH_USE_POLLING=false` before starting Compose. To
+choose another local port, set `FRONTEND_DEV_PORT`, for example:
+
+```bash
+FRONTEND_DEV_PORT=3001 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build --renew-anon-volumes
+```
+
+When `package.json` or `package-lock.json` changes, rerun the development command.
+`--renew-anon-volumes` refreshes the dependency volume from the rebuilt image;
+the named PostgreSQL data volume is preserved. When updating an existing stack,
+use its existing Compose project name (`-p NAME`) and include any local override
+files it requires.
+
+### Compiled frontend through Nginx
+
 From the repository root:
 
 ```bash
@@ -156,7 +186,11 @@ The frontend is available at `http://localhost:3000`. A multi-stage build serves
 the compiled app through Nginx, forwards `/api` to the backend service, and supports
 refreshing client-side routes such as `/login`. Health checks gate frontend startup
 on backend readiness. Frontend configuration is compiled at build time, rather than
-read from runtime environment variables.
+read from runtime environment variables. This serves a build snapshot; use the
+development override above for hot reload. To switch an existing development
+frontend back to this mode, run `docker compose up -d --build frontend` with the
+same project name. The frontend's production target and Nginx configuration are
+unchanged.
 
 ## Checks
 
