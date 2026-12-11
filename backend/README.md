@@ -103,6 +103,19 @@ In Swagger UI, click **Authorize** and enter the email as the username and the p
 | GET | `/api/v1/users/me` | Admin/User | Get own profile |
 | PATCH | `/api/v1/users/me` | Admin/User | Update own name or password |
 
+To change your own password, send both `old_password` and `password` in the PATCH
+body. The old password is verified before any changes are saved; a missing or
+incorrect old password returns `400`. Name-only updates do not need it.
+
+```json
+{
+  "old_password": "CurrentPassword123!",
+  "password": "NewPassword123!"
+}
+```
+
+Admin password resets through `/api/v1/admin/users/{id}` keep their existing behavior.
+
 ## 4. Admin endpoints
 
 All endpoints below require an active admin JWT.

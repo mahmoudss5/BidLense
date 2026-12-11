@@ -87,7 +87,11 @@ def test_self_update_and_password_are_audited(client, db, accounts, headers):
     response = client.patch(
         "/api/v1/users/me",
         headers=headers["user"],
-        json={"full_name": "Updated Name", "password": "UpdatedPassword123!"},
+        json={
+            "full_name": "Updated Name",
+            "old_password": "StrongPassword123!",
+            "password": "UpdatedPassword123!",
+        },
     )
     assert response.status_code == 200
     assert response.json()["full_name"] == "Updated Name"

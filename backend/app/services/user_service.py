@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.models.Constants.actionTypes import ActionType
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
@@ -63,8 +63,14 @@ class UserService:
     def update_user(self, payload: MeUpdate, current_user: User) -> User:
         with self.audit_log_service.track(current_user.id, ActionType.Update_user):
             changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+            old_password = changes.pop("old_password", None)
             if not changes:
                 raise HTTPException(status_code=400, detail="No changes provided")
+            if "password" in changes:
+                if old_password is None:
+                    raise HTTPException(status_code=400, detail="Old password is required")
+                if not verify_password(old_password, current_user.hashed_password):
+                    raise HTTPException(status_code=400, detail="Old password is incorrect")
             if "full_name" in changes:
                 current_user.full_name = changes["full_name"].strip()
             if "password" in changes:
