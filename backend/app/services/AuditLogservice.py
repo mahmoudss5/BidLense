@@ -1,6 +1,7 @@
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 
 from app.models.auditLog import AuditLog
 from app.models.Constants.actionResault import ActionResult
@@ -40,6 +41,8 @@ class AuditLogService:
         username: str | None = None,
         action: ActionType | None = None,
         result: ActionResult | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
         skip: int = 0,
         limit: int = 100,
     ) -> list[AuditLog]:
@@ -48,6 +51,8 @@ class AuditLogService:
             username=username,
             action=action,
             result=result,
+            date_from=date_from,
+            date_to=date_to,
             skip=skip,
             limit=limit,
         )

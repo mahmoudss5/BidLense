@@ -102,7 +102,9 @@ def test_self_update_and_password_are_audited(client, db, accounts, headers):
     assert recorded[0].action == "update_user"
     assert recorded[0].result == "success"
     history = client.get("/api/v1/audit/", headers=headers["admin"]).json()
-    assert set(history[0]) == {"id", "user_id", "action", "result", "timestamp"}
+    assert set(history[0]) == {
+        "id", "user_id", "email", "full_name", "action", "result", "timestamp", "user_added_by"
+    }
     assert "UpdatedPassword123!" not in str(history)
 
 
@@ -184,6 +186,21 @@ def test_audit_filters_pagination_and_response_serialization(client, db, account
         response = client.get(f"/api/v1/audit{path}", headers=auth)
         assert response.status_code == 200
         assert [log["id"] for log in response.json()] == ids
+
+
+def test_audit_actor_and_creator_metadata_are_distinct(client, db, accounts, headers):
+    accounts["user"].added_by = accounts["admin"].id
+    repository = AuditLogRepository(db)
+    repository.create(accounts["user"].id, ActionType.Login)
+    repository.create(accounts["admin"].id, ActionType.Login)
+    db.commit()
+    response = client.get("/api/v1/audit/", headers=headers["admin"])
+    assert response.status_code == 200
+    by_actor = {record["user_id"]: record for record in response.json()}
+    assert by_actor[accounts["user"].id]["full_name"] == "Regular User"
+    assert by_actor[accounts["user"].id]["email"] == "user@example.com"
+    assert by_actor[accounts["user"].id]["user_added_by"] == "Admin User"
+    assert by_actor[accounts["admin"].id]["user_added_by"] is None
 
 
 @pytest.mark.parametrize(
