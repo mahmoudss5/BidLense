@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
 import { AdminLayout } from '../features/admin/components/AdminLayout'
+import { AuditLogPage } from '../features/audit-log/pages/AuditLogPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { AdminHomePage } from '../features/documents/pages/AdminHomePage'
 import { AccountSettingsPage } from '../features/settings/pages/AccountSettingsPage'
@@ -31,8 +32,13 @@ export const appRoutes: RouteObject[] = [
           },
           {
             path: 'settings',
-            element: <AdminLayout isSettings />,
+            element: <AdminLayout page="settings" />,
             children: [{ index: true, element: <AccountSettingsPage /> }],
+          },
+          {
+            path: 'audit-log',
+            element: <AdminLayout page="audit-log" />,
+            children: [{ index: true, element: <AuditLogPage /> }],
           },
         ],
       },

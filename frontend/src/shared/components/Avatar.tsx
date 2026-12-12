@@ -22,7 +22,7 @@ export function Avatar({ name, size = 'md' }: AvatarProps) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-primary/12 font-semibold text-primary ${sizes[size]}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-blue-700/16 font-semibold text-primary ${sizes[size]}`}
     >
       {initials}
     </span>

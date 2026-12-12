@@ -7,6 +7,7 @@ export function useDocumentFilters() {
   const type = params.get('type') as DocumentType | null
   const status = params.get('status') as DocumentStatus | null
   const page = Number(params.get('page') ?? 1)
+
   const filters: DocumentFilters = {
     search: params.get('q') ?? '',
     document_type: documentTypes.some((option) => option.value === type) ? type! : undefined,
@@ -15,6 +16,7 @@ export function useDocumentFilters() {
     page: Number.isInteger(page) && page > 0 ? page : 1,
     page_size: DOCUMENT_PAGE_SIZE,
   }
+
   function updateFilter(key: string, value: string) {
     setParams(
       (previous) => {

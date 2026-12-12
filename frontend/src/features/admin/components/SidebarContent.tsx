@@ -26,7 +26,11 @@ export function SidebarContent({ onHelp, onNavigate }: SidebarContentProps) {
       <div className="space-y-7">
         <NavigationGroup title="Workspace" items={workspaceNavigation} onNavigate={onNavigate} />
         <div className="border-t border-border/70 pt-6">
-          <NavigationGroup title="Administration" items={administrationNavigation} />
+          <NavigationGroup
+            title="Administration"
+            items={administrationNavigation}
+            onNavigate={onNavigate}
+          />
         </div>
       </div>
       <div className="mt-auto pt-10">

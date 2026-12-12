@@ -207,7 +207,7 @@ They support `skip` (default `0`) and `limit` (default `100`, maximum `100`).
 
 | Method | Endpoint | Filter |
 |---|---|---|
-| GET | `/api/v1/audit/` | Optional combined `user_id`, `username`, `action`, `result` filters |
+| GET | `/api/v1/audit/` | Optional combined `user_id`, `username`, `action`, `result`, `date_from`, `date_to` filters |
 | GET | `/api/v1/audit/user/{user_id}` | Actor ID |
 | GET | `/api/v1/audit/username/{username}` | Actor's login email, normalized to lowercase |
 | GET | `/api/v1/audit/action/{action}` | Action |
@@ -220,6 +220,14 @@ Read-only requests, request-schema validation errors, and access denials before
 an operation reaches its service are not recorded.
 
 Example: `GET /api/v1/audit/?action=update_user&result=failure&limit=20`.
+
+On `/api/v1/audit/`, `date_from` includes records at or after the supplied time;
+`date_to` excludes records at or after it. Both accept ISO 8601 datetimes with an
+explicit timezone (`Z` or an offset), which are normalized to UTC for comparison.
+Either bound may be omitted. Invalid dates, missing timezone offsets, and an end
+at or before the start return `422`. Date filters combine with the other filters
+before offset/limit pagination. The frontend sends local calendar-day boundaries
+as UTC values; use the next day's midnight as the exclusive end of a full day.
 
 ## 7. Useful commands
 
