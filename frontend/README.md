@@ -147,6 +147,51 @@ Document behavior is frontend-only:
 The page labels this behavior as a **Frontend preview**. Existing authentication
 requests continue to use the backend as before.
 
+## Audit log UI
+
+`/admin/audit-log` loads activity through `useAuditLog` and `auditLogService`.
+Editing filters changes only the draft form. **Apply filters** or Enter submits
+the current email, action, and result together, normalizes the email, and resets
+the offset to zero. Pagination and Refresh use the applied filters. The filter
+form is disabled during requests to prevent duplicate submissions.
+**Reset filters** clears both draft and applied filters, returns to the first
+page, and keeps the selected row limit. The empty state's **Clear filters** action
+does the same. Fresh unfiltered results can be restored from TanStack Query's cache.
+
+The page composition lives in `features/audit-log/pages/AuditLogPage.tsx`:
+
+- `AuditLogPage`: contains both headers and uses the hook for Refresh. It accepts
+  `onExport` and `isExporting` for the optional export action.
+- `AuditLogFilters`: controlled `values`, draft `onChange`, `onApply(values)`, and `onReset()`.
+- `AuditLogTable`: `entries`, `isLoading`, `error`, `onRetry`, `onResetFilters`.
+- `AuditLogPagination`: `count`, `skip`, `limit`, optional `hasNext`,
+  `onPageChange(skip)`, `onLimitChange(limit)`, `isLoading`.
+
+Email filtering currently matches a complete email address. Date range supports
+All time, Today, Last 7 days, and Last 30 days. Calendar ranges include today and
+use the browser's local midnight boundaries, sent as UTC `date_from` (inclusive)
+and `date_to` (exclusive). Date selections remain drafts until Apply; Reset
+removes both bounds. Offset-free UTC audit timestamps are interpreted as UTC
+before local display. Pagination matches the backend's offset-based
+`skip`/`limit` contract and list response. Previous passes `max(0, skip - limit)`;
+Next passes `skip + limit`. The footer shows the visible range without inventing
+a total count. By default Next is enabled for a full page (`count === limit`),
+which may lead to an empty last page; your hook can override `hasNext` if it knows
+there is no more data. Reset `skip` to zero in your hook when the limit or filters
+change. The available limits are 10, 25, 50, and 100, within the backend's maximum.
+
+The desktop header has a Collapse/Expand sidebar button. Hiding the sidebar gives
+the content its full width; the mobile drawer keeps its separate menu button.
+Row expansion and sidebar visibility are local presentation state. The five UI
+components are `AuditLogPage`, `AuditLogFilters`, `AuditLogTable`, `AuditLogRow`,
+and `AuditLogPagination`. The page owns its headers, the table owns its loading,
+error, and empty states, and the row owns the actor, result badge, and expanded
+details. This keeps each event's rendering together without extra component files.
+
+The display types live in `interfaces/auditLogInteraces.ts`. Rows use the backend's
+`full_name` and `email` fields. When actor details are unavailable, the row shows
+the user ID or an unknown-user fallback. Dates use the browser's local time zone.
+
 ## Styling
 
 Tailwind CSS is integrated through its Vite plugin. Components use utility classes;

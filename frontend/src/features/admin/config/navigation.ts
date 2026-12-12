@@ -1,6 +1,8 @@
 import { UploadCloud, Layers, Database, Files, Box, Users, ClipboardList } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
+export type AdminPage = 'documents' | 'settings' | 'audit-log'
+
 export interface NavigationItem {
   label: string
   icon: LucideIcon
@@ -15,5 +17,5 @@ export const workspaceNavigation: NavigationItem[] = [
 ]
 export const administrationNavigation: NavigationItem[] = [
   { label: 'User management', icon: Users },
-  { label: 'Audit log', icon: ClipboardList },
+  { label: 'Audit log', icon: ClipboardList, to: '/admin/audit-log' },
 ]

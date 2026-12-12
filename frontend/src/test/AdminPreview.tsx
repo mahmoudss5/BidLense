@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from '../features/admin/components/AdminLayout'
+import { AuditLogPage } from '../features/audit-log/pages/AuditLogPage'
 import { AuthContext } from '../features/auth/context/AuthContext'
 import type { AuthContextValue } from '../features/auth/interfaces/auth'
 import { AdminHomePage } from '../features/documents/pages/AdminHomePage'
@@ -52,8 +53,11 @@ export function AdminPreview() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminHomePage />} />
             </Route>
-            <Route path="/admin/settings" element={<AdminLayout isSettings />}>
+            <Route path="/admin/settings" element={<AdminLayout page="settings" />}>
               <Route index element={<AccountSettingsPage readOnly />} />
+            </Route>
+            <Route path="/admin/audit-log" element={<AdminLayout page="audit-log" />}>
+              <Route index element={<AuditLogPage />} />
             </Route>
             <Route path="/account" element={<WorkspacePage />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />

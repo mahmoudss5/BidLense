@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { appRoutes } from '../../../app/routes'
 import { AppProviders } from '../../../app/AppProviders'
 import { authStorage } from '../../auth/services/authStorage'
+import { sampleAuditLogs } from '../../audit-log/data/sampleAuditLogs'
 import { jsonResponse, testToken, testUser } from '../../../test/fixtures'
 
 function renderAdmin(path = '/admin') {
@@ -23,7 +24,15 @@ describe('admin home page', () => {
 
   beforeEach(() => {
     vi.stubGlobal('indexedDB', new IDBFactory())
-    fetchMock.mockReset().mockResolvedValue(jsonResponse({ ...testUser, role: 'admin' }))
+    fetchMock
+      .mockReset()
+      .mockImplementation(async (url) =>
+        jsonResponse(
+          String(url).startsWith('/api/v1/audit/')
+            ? sampleAuditLogs
+            : { ...testUser, role: 'admin' },
+        ),
+      )
     vi.stubGlobal('fetch', fetchMock)
     authStorage.save({ accessToken: testToken.access_token, expiresAt: Date.now() + 60000 })
   })
@@ -89,6 +98,55 @@ describe('admin home page', () => {
     expect(await screen.findByRole('heading', { name: 'No matching documents' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(await screen.findByText('Showing 1–5 of 8 documents')).toBeVisible()
+  })
+
+  it('opens the audit log from administration and loads activity through the service', async () => {
+    const user = userEvent.setup()
+    renderAdmin()
+    await user.click(await screen.findByRole('link', { name: 'Audit log' }))
+    expect(await screen.findByRole('heading', { name: 'Audit log' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByText('Showing 1–8 events')).toBeVisible()
+    expect(screen.queryByLabelText('Search workspace documents')).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/audit/?skip=0&limit=10')
+  })
+
+  it('keeps regular users out of the audit log preview', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(testUser))
+    renderAdmin('/admin/audit-log')
+    expect(
+      await screen.findByRole('heading', { name: `Welcome, ${testUser.full_name}.` }),
+    ).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Audit log' })).not.toBeInTheDocument()
+  })
+
+  it('collapses and restores the desktop sidebar and gives its space back to the content', async () => {
+    const user = userEvent.setup()
+    renderAdmin('/admin/audit-log')
+    await screen.findByRole('heading', { name: 'Audit log' })
+    const wrapper = screen.getByRole('main').parentElement!
+    const collapse = screen.getByRole('button', { name: 'Collapse sidebar' })
+    expect(collapse).toHaveAttribute('aria-expanded', 'true')
+    expect(wrapper).toHaveClass('lg:pl-64')
+    await user.click(collapse)
+    expect(screen.queryByRole('complementary', { name: 'Admin sidebar' })).not.toBeInTheDocument()
+    expect(wrapper).not.toHaveClass('lg:pl-64')
+    const expand = screen.getByRole('button', { name: 'Expand sidebar' })
+    expect(expand).toHaveAttribute('aria-expanded', 'false')
+    await user.click(expand)
+    expect(screen.getByRole('complementary', { name: 'Admin sidebar' })).toBeVisible()
+    expect(wrapper).toHaveClass('lg:pl-64')
+  })
+
+  it('closes the mobile drawer when navigating to the audit log', async () => {
+    const user = userEvent.setup()
+    renderAdmin()
+    await user.click(await screen.findByRole('button', { name: 'Open navigation' }))
+    const drawer = screen.getByRole('dialog', { name: 'Navigation menu' })
+    await user.click(within(drawer).getByRole('link', { name: 'Audit log' }))
+    expect(await screen.findByRole('heading', { name: 'Audit log' })).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Navigation menu' })).not.toBeInTheDocument()
   })
 
   it('paginates and clears selection when moving to another page', async () => {
