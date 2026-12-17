@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field
 
 from app.models.user import UserRole
 
@@ -12,6 +12,11 @@ class UserOut(BaseModel):
     role: UserRole
     is_active: bool
     created_at: datetime
+    # Name of the user who added this account. Read from `User.added_by_name` (the ORM's own
+    # `added_by` is a numeric FK), so ORM objects never leak the id into this field.
+    added_by: str | None = Field(
+        default=None, validation_alias=AliasChoices("added_by_name", "added_by")
+    )
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -9,7 +9,7 @@ services:
     ports: !override
       - "127.0.0.1:${FRONTEND_DEV_PORT:-3000}:3000"
     volumes:
-      - ./frontend:/app:ro
+      - ./frontend:/app
       - /app/node_modules
     healthcheck:
       test:

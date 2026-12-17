@@ -5,6 +5,7 @@ import { AuditLogPage } from '../features/audit-log/pages/AuditLogPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { AdminHomePage } from '../features/documents/pages/AdminHomePage'
 import { AccountSettingsPage } from '../features/settings/pages/AccountSettingsPage'
+import { UserManagementPage } from '../features/user-management/pages/UserManagementPage'
 import { WorkspacePage } from '../features/workspace/pages/WorkspacePage'
 import { AdminRoute } from './AdminRoute'
 import { GuestRoute } from './GuestRoute'
@@ -39,6 +40,11 @@ export const appRoutes: RouteObject[] = [
             path: 'audit-log',
             element: <AdminLayout page="audit-log" />,
             children: [{ index: true, element: <AuditLogPage /> }],
+          },
+          {
+            path: 'users',
+            element: <AdminLayout page="users" />,
+            children: [{ index: true, element: <UserManagementPage /> }],
           },
         ],
       },
