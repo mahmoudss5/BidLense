@@ -47,22 +47,18 @@ def list_users(
     search: str | None = Query(default=None, description="Search by email or name"),
     role: UserRole | None = None,
     is_active: bool | None = None,
-    db: Session = Depends(get_db),
+    added_by: str | None = Query(default=None, description="Filter by the adding admin's name or email"),
+    user_service: UserService = Depends(get_user_service),
     _: User = Depends(require_admin),
 ):
-    query = db.query(User)
-
-    if search:
-        term = f"%{search.strip()}%"
-        query = query.filter(
-            (User.email.ilike(term)) | (User.full_name.ilike(term))
-        )
-    if role is not None:
-        query = query.filter(User.role == role.value)
-    if is_active is not None:
-        query = query.filter(User.is_active.is_(is_active))
-
-    return query.order_by(User.id.desc()).offset(skip).limit(limit).all()
+    return user_service.get_all_users_with_filter(
+        skip=skip,
+        limit=limit,
+        search=search,
+        role=role,
+        is_active=is_active,
+        added_by=added_by,
+    )
 
 
 @router.get("/users/{user_id}", response_model=UserOut)

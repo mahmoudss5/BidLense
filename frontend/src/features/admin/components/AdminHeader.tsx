@@ -23,6 +23,8 @@ export function AdminHeader({
   const { filters, updateFilter } = useDocumentFilters()
   const isSettings = page === 'settings'
   const isAuditLog = page === 'audit-log'
+  const isUsers = page === 'users'
+  const isAdministration = isAuditLog || isUsers
   const SidebarIcon = isSidebarOpen ? PanelLeftClose : PanelLeftOpen
   return (
     <header
@@ -54,15 +56,23 @@ export function AdminHeader({
             Account
           </Link>
         ) : (
-          <span className="hidden md:inline">{isAuditLog ? 'Administration' : 'Workspace'}</span>
+          <span className="hidden md:inline">
+            {isAdministration ? 'Administration' : 'Workspace'}
+          </span>
         )}
         <span className="hidden md:inline">/</span>
         <span className="truncate text-ink">
-          {isSettings ? 'Settings' : isAuditLog ? 'Audit log' : 'Tender documents'}
+          {isSettings
+            ? 'Settings'
+            : isAuditLog
+              ? 'Audit log'
+              : isUsers
+                ? 'User management'
+                : 'Tender documents'}
         </span>
       </div>
       <div className="flex items-center gap-3 sm:gap-5">
-        {!isAuditLog && (
+        {!isAdministration && (
           <div className="hidden w-64 xl:block">
             {isSettings ? (
               <form role="search" action="/admin" className="relative">

@@ -5,7 +5,13 @@ from app.core.security import hash_password, verify_password
 from app.models.Constants.actionTypes import ActionType
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
-from app.schemas.user import AdminUserCreate, AdminUserUpdate, MeUpdate, UserSettings
+from app.schemas.user import (
+    AdminUserCreate,
+    AdminUserUpdate,
+    MeUpdate,
+    UserOut,
+    UserSettings,
+)
 from app.services.AuditLogservice import AuditLogService
 
 
@@ -44,6 +50,7 @@ class UserService:
                 hashed_password=hash_password(payload.password),
                 role=payload.role.value,
                 is_active=payload.is_active,
+                added_by=admin.id,
             )
             self.user_repository.create_user(user)
         return user
@@ -149,3 +156,22 @@ class UserService:
       if current_user.added_by:
         userSettings.added_by = self.get_user_by_id(current_user.added_by).full_name
       return userSettings
+
+    def get_all_users_with_filter(
+        self,
+        skip: int = 0,
+        limit: int = 100,
+        search: str | None = None,
+        role: UserRole | None = None,
+        is_active: bool | None = None,
+        added_by: str | None = None,
+    ) -> list[UserOut]:
+        users = self.user_repository.get_all_users_with_filter(
+            skip=skip,
+            limit=limit,
+            search=search,
+            role=role,
+            is_active=is_active,
+            added_by=added_by,
+        )
+        return [UserOut.model_validate(user) for user in users]

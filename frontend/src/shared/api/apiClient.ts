@@ -40,6 +40,8 @@ export async function apiClient<T>(
     throw new ApiError(await getErrorMessage(response), response.status)
   }
 
+  if (response.status === 204) return undefined as T
+
   try {
     return (await response.json()) as T
   } catch {

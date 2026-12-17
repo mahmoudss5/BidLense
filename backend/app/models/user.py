@@ -2,7 +2,7 @@ import enum
 from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, DateTime, Integer, String, ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
@@ -25,6 +25,9 @@ class User(Base):
         ForeignKey("users.id"),
         nullable=True,
     )
+    adder: Mapped["User | None"] = relationship(
+        "User", remote_side=[id], foreign_keys=[added_by], lazy="select"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
@@ -34,3 +37,8 @@ class User(Base):
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+    @property
+    def added_by_name(self) -> str | None:
+        """Full name of the user who created this account; None if nobody did (e.g. the seeded admin)."""
+        return self.adder.full_name if self.adder else None
